@@ -1,5 +1,4 @@
-OS generated files
-
+# OS generated files
 .DS_Store
 .DS_Store?
 ._*
@@ -8,29 +7,29 @@ OS generated files
 ehthumbs.db
 Thumbs.db
 
-ROS2 specific ignores
-
+# ROS 2 / colcon build artifacts
 build/
 install/
 log/
 .colcon/
 
-Python specific ignores
+# ROS 2 recordings & TF debug outputs
+bags/
+*.mcap
+*.db3
+frames_*.pdf
+frames_*.gv
 
-pycache/
+# Python
+__pycache__/
 *.py[cod]
 *$py.class
-*.so
 .Python
-env/
-build/
 develop-eggs/
 dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
 parts/
 sdist/
 var/
@@ -39,20 +38,18 @@ wheels/
 .installed.cfg
 *.egg
 
-Virtual Environments
-
+# Virtual environments
 venv/
 .venv/
 env/
 .env/
 
-C/C++ compilation outputs
-
+# C/C++ compilation outputs
 *.o
 *.obj
 *.out
 *.app
-.i86
+*.i86
 *.x86_64
 *.hex
 *.exe
@@ -60,8 +57,7 @@ C/C++ compilation outputs
 *.so
 *.dylib
 
-IDEs and Editors
-
+# IDEs and editors
 .vscode/
 .idea/
 *.swp
