@@ -1,7 +1,9 @@
-map                     (global fixed frame — published by SLAM / localization)
- └── odom               (drift-free local frame — published by odometry / EKF / Gazebo bridge)
-      └── base_link     (drone body center: +X forward, +Y left, +Z up)
-           ├── imu_link
-           ├── lidar_link
-           └── camera_link
-                └── camera_optical_frame  (+Z forward, +X right, +Y down — OpenCV/ROS optical convention)
+map                                 (globally drift-free fixed frame; discontinuous on loop closure — owned by SLAM/localization, or static identity when SLAM is off)
+ └── [ns/]odom                      (locally continuous, smooth fixed frame; drifts long-term — owned by Gazebo OdometryPublisher / EKF / PX4 bridge)
+      └── [ns/]base_link            (rigid body FLU: +X fwd, +Y left, +Z up; origin at chassis/FCU mechanical datum)
+           ├── [ns/]base_link_frd   (optional debug frame: +X fwd, +Y right, +Z down; static roll=pi for PX4/FCU inspection)
+           ├── [ns/]fcu_imu_link    (Pixhawk 6X / Crazyflie onboard IMU, FLU)
+           ├── [ns/]lidar_link      (Livox Mid-360 / Gazebo gpu_lidar optical origin, FLU)
+           │    └── [ns/]lidar_imu_link  (Mid-360 internal ICM-40609-D IMU; hardware-synced for LIO)
+           └── [ns/]camera_link     (OAK-D Lite / Gazebo rgbd_camera mechanical mount, FLU)
+                └── [ns/]camera_optical_frame  (RGB + aligned depth optical frame: +Z fwd, +X right, +Y down; RPY = [-pi/2, 0, -pi/2])
