@@ -2,8 +2,11 @@
 
 set -Eeuo pipefail
 
-IMAGE="${IMAGE:-drone-sim-core-drone_sim}"
+IMAGE="${IMAGE:-purc-drone-sim}"
 GPU="${GPU:-0}"
+USB="${USB:-0}"
+ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"
+FOXGLOVE_PORT="${FOXGLOVE_PORT:-8765}"
 DRY_RUN="${DRY_RUN:-0}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLATFORM=""
@@ -24,6 +27,31 @@ require_command() {
 
 is_dry_run() {
     [[ "${DRY_RUN}" == "1" ]]
+}
+
+validate_bool_flag() {
+    local name="$1"
+    local value="$2"
+    if [[ "${value}" != "0" && "${value}" != "1" ]]; then
+        die "${name} must be 0 or 1 (got '${value}')"
+    fi
+}
+
+validate_inputs() {
+    validate_bool_flag "GPU" "${GPU}"
+    validate_bool_flag "USB" "${USB}"
+    validate_bool_flag "DRY_RUN" "${DRY_RUN}"
+
+    if ! [[ "${ROS_DOMAIN_ID}" =~ ^[0-9]+$ ]]; then
+        die "ROS_DOMAIN_ID must be a non-negative integer (got '${ROS_DOMAIN_ID}')"
+    fi
+    if (( ROS_DOMAIN_ID > 101 )); then
+        warn "ROS_DOMAIN_ID=${ROS_DOMAIN_ID} is outside the standard safe ROS 2 DDS range (0-101)"
+    fi
+
+    if ! [[ "${FOXGLOVE_PORT}" =~ ^[0-9]+$ ]] || (( FOXGLOVE_PORT > 65535 )); then
+        die "FOXGLOVE_PORT must be an integer between 0 and 65535 (got '${FOXGLOVE_PORT}')"
+    fi
 }
 
 detect_platform() {
@@ -135,6 +163,38 @@ add_gpu_args() {
     esac
 }
 
+add_usb_args() {
+    [[ "${USB}" == "1" ]] || return 0
+
+    case "${PLATFORM}" in
+        linux|wsl)
+            if [[ -d /dev/bus/usb ]] || is_dry_run; then
+                # Mount USB bus + allow char major 189 (USB devices) for dynamic Crazyradio 2.0 hotplugging
+                # without requiring full --privileged mode. Host udev rules are still required on Linux.
+                DOCKER_ARGS+=(
+                    --volume="/dev/bus/usb:/dev/bus/usb"
+                    --device-cgroup-rule="c 189:* rmw"
+                )
+            else
+                die "USB=1 requested, but /dev/bus/usb is not available on this host"
+            fi
+            ;;
+        macos)
+            warn "USB=1 is not supported on macOS Docker Desktop; continuing without USB passthrough"
+            ;;
+        *)
+            die "USB=1 is unsupported for platform '${PLATFORM}'"
+            ;;
+    esac
+}
+
+add_foxglove_port_if_enabled() {
+    if (( FOXGLOVE_PORT > 0 )); then
+        DOCKER_ARGS+=(--publish="${FOXGLOVE_PORT}:8765")
+    fi
+}
+
+validate_inputs
 PLATFORM="$(detect_platform)"
 
 if ! is_dry_run; then
@@ -149,11 +209,13 @@ DOCKER_ARGS=(
     --workdir=/workspace
     --volume="${SCRIPT_DIR}:/workspace"
     --env=QT_X11_NO_MITSHM=1
+    --env="ROS_DOMAIN_ID=${ROS_DOMAIN_ID}"
 )
 
 case "${PLATFORM}" in
     macos)
         allow_x11_macos
+        add_foxglove_port_if_enabled
         DOCKER_ARGS+=(
             --env="DISPLAY=${DISPLAY:-host.docker.internal:0}"
             --env=QT_QUICK_BACKEND=software
@@ -200,9 +262,10 @@ case "${PLATFORM}" in
         ;;
     linux)
         local_gui_count=0
+        add_foxglove_port_if_enabled
 
         if [[ -n "${DISPLAY:-}" ]]; then
-            if [[ -d /tmp/.X11-unix ]]; then
+            if [[ -d /tmp/.X11-unix ]] || is_dry_run; then
                 DOCKER_ARGS+=(--env="DISPLAY=${DISPLAY}")
                 DOCKER_ARGS+=(--volume="/tmp/.X11-unix:/tmp/.X11-unix:ro")
                 allow_x11_linux_like
@@ -236,12 +299,19 @@ case "${PLATFORM}" in
 esac
 
 add_gpu_args
+add_usb_args
+
+if [[ $# -gt 0 ]]; then
+    CMD_ARGS=("$@")
+else
+    CMD_ARGS=(bash)
+fi
 
 if is_dry_run; then
     printf 'docker'
-    printf ' %q' "${DOCKER_ARGS[@]}" "${IMAGE}" bash
+    printf ' %q' "${DOCKER_ARGS[@]}" "${IMAGE}" "${CMD_ARGS[@]}"
     printf '\n'
     exit 0
 fi
 
-docker "${DOCKER_ARGS[@]}" "${IMAGE}" bash
+docker "${DOCKER_ARGS[@]}" "${IMAGE}" "${CMD_ARGS[@]}"
