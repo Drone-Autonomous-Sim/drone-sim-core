@@ -1,0 +1,2 @@
+# Placeholder so Git tracks models/ and CMake install(DIRECTORY ... models) succeeds
+# before Goal 3 populates models/purc_x3_sensor/.
