@@ -5,12 +5,13 @@
 #   - /clock MUST be unidirectional (GZ_TO_ROS) with qos_profile: CLOCK so Gazebo
 #     remains the sole clock authority.
 #   - /purc/arm and /purc/cmd_vel use default RELIABLE + VOLATILE QoS.
-#   - High-rate sensor and odometry streams use qos_profile: SENSOR_DATA (BEST_EFFORT).
-#   - Goal 3 sensor entries are included commented below; uncomment when purc_x3_sensor
-#     is added in PR #3 so Goal 2 exposes only live topics.
+#   - All high-rate sensor and odometry streams use qos_profile: SENSOR_DATA (BEST_EFFORT).
+#   - Gazebo's gpu_lidar sensor with <topic>/purc/lidar</topic> publishes PointCloudPacked
+#     directly on /purc/lidar/points; rgbd_camera with <topic>/purc/camera</topic> publishes
+#     /purc/camera/image, /purc/camera/depth_image, and /purc/camera/camera_info.
 
 # ------------------------------------------------------------------------------
-# Active Goal 2 Bridges (Clock, Control, Odometry, Dynamic TF)
+# Clock, Control, Odometry & Dynamic TF
 # ------------------------------------------------------------------------------
 - ros_topic_name: "/clock"
   gz_topic_name: "/clock"
@@ -45,39 +46,39 @@
   direction: GZ_TO_ROS
 
 # ------------------------------------------------------------------------------
-# Goal 3 Sensor Bridges (Uncomment once models/purc_x3_sensor/model.sdf is added)
+# Onboard Autonomy Sensor Suite (models/purc_x3_sensor/model.sdf)
 # ------------------------------------------------------------------------------
-# - ros_topic_name: "/purc/imu"
-#   gz_topic_name: "/purc/imu"
-#   ros_type_name: "sensor_msgs/msg/Imu"
-#   gz_type_name: "gz.msgs.IMU"
-#   direction: GZ_TO_ROS
-#   qos_profile: SENSOR_DATA
-#
-# - ros_topic_name: "/purc/lidar/points"
-#   gz_topic_name: "/purc/lidar/points/points"
-#   ros_type_name: "sensor_msgs/msg/PointCloud2"
-#   gz_type_name: "gz.msgs.PointCloudPacked"
-#   direction: GZ_TO_ROS
-#   qos_profile: SENSOR_DATA
-#
-# - ros_topic_name: "/purc/camera/image_raw"
-#   gz_topic_name: "/purc/camera/image"
-#   ros_type_name: "sensor_msgs/msg/Image"
-#   gz_type_name: "gz.msgs.Image"
-#   direction: GZ_TO_ROS
-#   qos_profile: SENSOR_DATA
-#
-# - ros_topic_name: "/purc/camera/depth/image_raw"
-#   gz_topic_name: "/purc/camera/depth_image"
-#   ros_type_name: "sensor_msgs/msg/Image"
-#   gz_type_name: "gz.msgs.Image"
-#   direction: GZ_TO_ROS
-#   qos_profile: SENSOR_DATA
-#
-# - ros_topic_name: "/purc/camera/camera_info"
-#   gz_topic_name: "/purc/camera/camera_info"
-#   ros_type_name: "sensor_msgs/msg/CameraInfo"
-#   gz_type_name: "gz.msgs.CameraInfo"
-#   direction: GZ_TO_ROS
-#   qos_profile: SENSOR_DATA
+- ros_topic_name: "/purc/imu"
+  gz_topic_name: "/purc/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "gz.msgs.IMU"
+  direction: GZ_TO_ROS
+  qos_profile: SENSOR_DATA
+
+- ros_topic_name: "/purc/lidar/points"
+  gz_topic_name: "/purc/lidar/points"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  gz_type_name: "gz.msgs.PointCloudPacked"
+  direction: GZ_TO_ROS
+  qos_profile: SENSOR_DATA
+
+- ros_topic_name: "/purc/camera/image_raw"
+  gz_topic_name: "/purc/camera/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+  qos_profile: SENSOR_DATA
+
+- ros_topic_name: "/purc/camera/depth/image_raw"
+  gz_topic_name: "/purc/camera/depth_image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+  qos_profile: SENSOR_DATA
+
+- ros_topic_name: "/purc/camera/camera_info"
+  gz_topic_name: "/purc/camera/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+  qos_profile: SENSOR_DATA

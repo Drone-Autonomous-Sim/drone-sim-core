@@ -2,14 +2,12 @@
 <!--
   PURC Drone Simulation World (Gazebo Harmonic + ROS 2 Jazzy)
 
-  Canonical ROS 2 control (via purc_sim drone_sim.launch.py):
-    Arm:      ros2 topic pub - -once /purc/arm std_msgs/msg/Bool "{data: true}"
-    Takeoff:  ros2 topic pub -r 10 /purc/cmd_vel geometry_msgs/msg/Twist "{linear: {z: 0.4}}"
-    Hover:    ros2 topic pub - -once /purc/cmd_vel geometry_msgs/msg/Twist "{}"
-    Disarm:   ros2 topic pub - -once /purc/arm std_msgs/msg/Bool "{data: false}"
+  Spawns the self-contained sensor-equipped quadcopter (model://purc_x3_sensor)
+  inside an obstacle course with landmarks positioned >= 4.0 m from the takeoff pad
+  for immediate RGB-D depth verification, 3D LiDAR point clouds, and SLAM testing.
 
-  Includes gz-sim-imu-system and gz-sim-sensors-system (ogre2) so Goal 3
-  sensor-equipped drone models drop in without world plugin changes.
+  Launch via:
+    ros2 launch purc_sim drone_sim.launch.py
 -->
 <sdf version="1.9">
   <world name="purc_drone_world">
@@ -82,7 +80,7 @@
       </link>
     </model>
 
-    <!-- Reference landmarks positioned >= 4 m from takeoff pad (0, 0, 0) for visual & SLAM cues -->
+    <!-- Forward & surrounding landmarks (>= 4.0 m from takeoff pad) for RGB-D + 3D LiDAR -->
     <model name="landmark_pillar_ne">
       <static>true</static>
       <pose>5.0 3.0 1.5 0 0 0</pose>
@@ -132,6 +130,31 @@
           <material>
             <ambient>0.15 0.55 0.85 1</ambient>
             <diffuse>0.15 0.55 0.85 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="landmark_target_crate">
+      <static>true</static>
+      <pose>4.0 0.8 0.45 0 0 0.35</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>0.9 0.9 0.9</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>0.9 0.9 0.9</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.90 0.72 0.12 1</ambient>
+            <diffuse>0.90 0.72 0.12 1</diffuse>
           </material>
         </visual>
       </link>
@@ -187,143 +210,36 @@
       </link>
     </model>
 
-    <!-- Primary PURC Quadcopter (X3 UAV baseline; swapped to purc_x3_sensor in Goal 3) -->
+    <model name="landmark_box_right">
+      <static>true</static>
+      <pose>2.0 -5.0 0.75 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1.5 1.5 1.5</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1.5 1.5 1.5</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.60 0.25 0.65 1</ambient>
+            <diffuse>0.60 0.25 0.65 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Primary PURC Sensor-Equipped Quadcopter -->
     <include>
       <name>purc_x3</name>
       <pose>0 0 0.1 0 0 0</pose>
-      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/X3 UAV/4</uri>
-
-      <plugin
-        filename="gz-sim-multicopter-motor-model-system"
-        name="gz::sim::systems::MulticopterMotorModel">
-        <robotNamespace>X3</robotNamespace>
-        <jointName>X3/rotor_0_joint</jointName>
-        <linkName>X3/rotor_0</linkName>
-        <turningDirection>ccw</turningDirection>
-        <timeConstantUp>0.0125</timeConstantUp>
-        <timeConstantDown>0.025</timeConstantDown>
-        <maxRotVelocity>800.0</maxRotVelocity>
-        <motorConstant>8.54858e-06</motorConstant>
-        <momentConstant>0.016</momentConstant>
-        <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
-        <actuator_number>0</actuator_number>
-        <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
-        <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
-        <motorSpeedPubTopic>motor_speed/0</motorSpeedPubTopic>
-        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
-        <motorType>velocity</motorType>
-      </plugin>
-      <plugin
-        filename="gz-sim-multicopter-motor-model-system"
-        name="gz::sim::systems::MulticopterMotorModel">
-        <robotNamespace>X3</robotNamespace>
-        <jointName>X3/rotor_1_joint</jointName>
-        <linkName>X3/rotor_1</linkName>
-        <turningDirection>ccw</turningDirection>
-        <timeConstantUp>0.0125</timeConstantUp>
-        <timeConstantDown>0.025</timeConstantDown>
-        <maxRotVelocity>800.0</maxRotVelocity>
-        <motorConstant>8.54858e-06</motorConstant>
-        <momentConstant>0.016</momentConstant>
-        <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
-        <actuator_number>1</actuator_number>
-        <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
-        <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
-        <motorSpeedPubTopic>motor_speed/1</motorSpeedPubTopic>
-        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
-        <motorType>velocity</motorType>
-      </plugin>
-      <plugin
-        filename="gz-sim-multicopter-motor-model-system"
-        name="gz::sim::systems::MulticopterMotorModel">
-        <robotNamespace>X3</robotNamespace>
-        <jointName>X3/rotor_2_joint</jointName>
-        <linkName>X3/rotor_2</linkName>
-        <turningDirection>cw</turningDirection>
-        <timeConstantUp>0.0125</timeConstantUp>
-        <timeConstantDown>0.025</timeConstantDown>
-        <maxRotVelocity>800.0</maxRotVelocity>
-        <motorConstant>8.54858e-06</motorConstant>
-        <momentConstant>0.016</momentConstant>
-        <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
-        <actuator_number>2</actuator_number>
-        <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
-        <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
-        <motorSpeedPubTopic>motor_speed/2</motorSpeedPubTopic>
-        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
-        <motorType>velocity</motorType>
-      </plugin>
-      <plugin
-        filename="gz-sim-multicopter-motor-model-system"
-        name="gz::sim::systems::MulticopterMotorModel">
-        <robotNamespace>X3</robotNamespace>
-        <jointName>X3/rotor_3_joint</jointName>
-        <linkName>X3/rotor_3</linkName>
-        <turningDirection>cw</turningDirection>
-        <timeConstantUp>0.0125</timeConstantUp>
-        <timeConstantDown>0.025</timeConstantDown>
-        <maxRotVelocity>800.0</maxRotVelocity>
-        <motorConstant>8.54858e-06</motorConstant>
-        <momentConstant>0.016</momentConstant>
-        <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
-        <actuator_number>3</actuator_number>
-        <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
-        <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
-        <motorSpeedPubTopic>motor_speed/3</motorSpeedPubTopic>
-        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
-        <motorType>velocity</motorType>
-      </plugin>
-
-      <plugin
-        filename="gz-sim-multicopter-control-system"
-        name="gz::sim::systems::MulticopterVelocityControl">
-        <robotNamespace>X3</robotNamespace>
-        <commandSubTopic>gazebo/command/twist</commandSubTopic>
-        <enableSubTopic>enable</enableSubTopic>
-        <comLinkName>X3/base_link</comLinkName>
-        <velocityGain>2.7 2.7 2.7</velocityGain>
-        <attitudeGain>2 3 0.15</attitudeGain>
-        <angularRateGain>0.4 0.52 0.18</angularRateGain>
-        <maximumLinearAcceleration>2 2 2</maximumLinearAcceleration>
-        <rotorConfiguration>
-          <rotor>
-            <jointName>X3/rotor_0_joint</jointName>
-            <forceConstant>8.54858e-06</forceConstant>
-            <momentConstant>0.016</momentConstant>
-            <direction>1</direction>
-          </rotor>
-          <rotor>
-            <jointName>X3/rotor_1_joint</jointName>
-            <forceConstant>8.54858e-06</forceConstant>
-            <momentConstant>0.016</momentConstant>
-            <direction>1</direction>
-          </rotor>
-          <rotor>
-            <jointName>X3/rotor_2_joint</jointName>
-            <forceConstant>8.54858e-06</forceConstant>
-            <momentConstant>0.016</momentConstant>
-            <direction>-1</direction>
-          </rotor>
-          <rotor>
-            <jointName>X3/rotor_3_joint</jointName>
-            <forceConstant>8.54858e-06</forceConstant>
-            <momentConstant>0.016</momentConstant>
-            <direction>-1</direction>
-          </rotor>
-        </rotorConfiguration>
-      </plugin>
-
-      <!-- 3D Odometry & odom -> base_link TF conforming to docs/INTERFACES.md -->
-      <plugin
-        filename="gz-sim-odometry-publisher-system"
-        name="gz::sim::systems::OdometryPublisher">
-        <odom_frame>odom</odom_frame>
-        <robot_base_frame>base_link</robot_base_frame>
-        <odom_publish_frequency>50</odom_publish_frequency>
-        <odom_topic>/purc/odom</odom_topic>
-        <tf_topic>/tf</tf_topic>
-        <dimensions>3</dimensions>
-      </plugin>
+      <uri>model://purc_x3_sensor</uri>
     </include>
   </world>
 </sdf>

@@ -49,7 +49,7 @@ env/
 *.obj
 *.out
 *.app
-*.i86
+.i86
 *.x86_64
 *.hex
 *.exe

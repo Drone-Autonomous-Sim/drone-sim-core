@@ -1,0 +1,394 @@
+<?xml version="1.0" ?>
+<!--
+  PURC X3 Sensor Drone Model (SDFormat 1.9 / Gazebo Harmonic)
+
+  Uses SDFormat 1.9 <include merge="true"> to compose the OpenRobotics X3 UAV airframe
+  with rigidly mounted PURC sensor links inside a single flat model scope.
+
+  Static sensor extrinsics (relative to X3/base_link, FLU):
+    - fcu_imu_link : (0.00, 0.00, 0.00) m  -> 200 Hz IMU          (/purc/imu)
+    - lidar_link   : (0.00, 0.00, 0.08) m  -> 10 Hz 3D GPU LiDAR  (/purc/lidar/points)
+    - camera_link  : (0.12, 0.00, 0.02) m  -> 15 Hz RGB-D camera  (/purc/camera/*)
+
+  Keep these coordinates synchronized with launch/drone_sim.launch.py and docs/INTERFACES.md.
+-->
+<sdf version="1.9">
+  <model name="purc_x3_sensor" canonical_link="X3/base_link">
+
+    <!-- Base X3 UAV airframe merged into this model's scope -->
+    <include merge="true">
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/X3 UAV/4</uri>
+    </include>
+
+    <!-- ====================================================================== -->
+    <!-- 1. FCU IMU (Pixhawk 6X proxy: 200 Hz, FLU frame, Gaussian noise)       -->
+    <!-- ====================================================================== -->
+    <link name="fcu_imu_link">
+      <pose relative_to="X3/base_link">0 0 0 0 0 0</pose>
+      <inertial>
+        <mass>0.005</mass>
+        <inertia>
+          <ixx>1.0e-5</ixx>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyy>1.0e-5</iyy>
+          <iyz>0.0</iyz>
+          <izz>1.0e-5</izz>
+        </inertia>
+      </inertial>
+
+      <sensor name="fcu_imu" type="imu">
+        <always_on>true</always_on>
+        <update_rate>200</update_rate>
+        <visualize>false</visualize>
+        <topic>/purc/imu</topic>
+        <gz_frame_id>fcu_imu_link</gz_frame_id>
+        <imu>
+          <enable_orientation>true</enable_orientation>
+          <angular_velocity>
+            <x>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.0002</stddev>
+                <bias_mean>0.0000075</bias_mean>
+                <bias_stddev>0.0000008</bias_stddev>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.0002</stddev>
+                <bias_mean>0.0000075</bias_mean>
+                <bias_stddev>0.0000008</bias_stddev>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.0002</stddev>
+                <bias_mean>0.0000075</bias_mean>
+                <bias_stddev>0.0000008</bias_stddev>
+              </noise>
+            </z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.017</stddev>
+                <bias_mean>0.01</bias_mean>
+                <bias_stddev>0.001</bias_stddev>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.017</stddev>
+                <bias_mean>0.01</bias_mean>
+                <bias_stddev>0.001</bias_stddev>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0.0</mean>
+                <stddev>0.017</stddev>
+                <bias_mean>0.01</bias_mean>
+                <bias_stddev>0.001</bias_stddev>
+              </noise>
+            </z>
+          </linear_acceleration>
+        </imu>
+      </sensor>
+    </link>
+
+    <joint name="fcu_imu_joint" type="fixed">
+      <parent>X3/base_link</parent>
+      <child>fcu_imu_link</child>
+    </joint>
+
+    <!-- ====================================================================== -->
+    <!-- 2. 3D GPU LiDAR (Livox Mid-360 proxy: 10 Hz, 360 deg H, -7..+52 deg V) -->
+    <!--    Publishes gz.msgs.LaserScan on /purc/lidar and                      -->
+    <!--    gz.msgs.PointCloudPacked on /purc/lidar/points.                     -->
+    <!-- ====================================================================== -->
+    <link name="lidar_link">
+      <pose relative_to="X3/base_link">0 0 0.08 0 0 0</pose>
+      <inertial>
+        <mass>0.010</mass>
+        <inertia>
+          <ixx>1.0e-5</ixx>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyy>1.0e-5</iyy>
+          <iyz>0.0</iyz>
+          <izz>1.0e-5</izz>
+        </inertia>
+      </inertial>
+
+      <visual name="lidar_housing_visual">
+        <pose>0 0 -0.01 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.032</radius>
+            <length>0.055</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.12 0.14 0.18 1</ambient>
+          <diffuse>0.18 0.20 0.25 1</diffuse>
+          <specular>0.4 0.4 0.4 1</specular>
+        </material>
+      </visual>
+
+      <sensor name="gpu_lidar" type="gpu_lidar">
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <visualize>false</visualize>
+        <topic>/purc/lidar</topic>
+        <gz_frame_id>lidar_link</gz_frame_id>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>360</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.141592653589793</min_angle>
+              <max_angle>3.141592653589793</max_angle>
+            </horizontal>
+            <vertical>
+              <!-- Livox Mid-360 vertical FOV: -7 deg to +52 deg -->
+              <samples>16</samples>
+              <resolution>1</resolution>
+              <min_angle>-0.12217304763960307</min_angle>
+              <max_angle>0.9075712110370514</max_angle>
+            </vertical>
+          </scan>
+          <range>
+            <!-- 0.25 m minimum clears the X3 chassis and rotor tips cleanly -->
+            <min>0.25</min>
+            <max>30.0</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.02</stddev>
+          </noise>
+        </lidar>
+      </sensor>
+    </link>
+
+    <joint name="lidar_joint" type="fixed">
+      <parent>X3/base_link</parent>
+      <child>lidar_link</child>
+    </joint>
+
+    <!-- ====================================================================== -->
+    <!-- 3. RGB-D Camera (OAK-D Lite proxy: 15 Hz, 640x480, 69 deg HFOV)        -->
+    <!--    Publishes /purc/camera/image, /purc/camera/depth_image (32FC1 m),   -->
+    <!--    and /purc/camera/camera_info in camera_optical_frame.               -->
+    <!-- ====================================================================== -->
+    <link name="camera_link">
+      <pose relative_to="X3/base_link">0.12 0 0.02 0 0 0</pose>
+      <inertial>
+        <mass>0.010</mass>
+        <inertia>
+          <ixx>1.0e-5</ixx>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyy>1.0e-5</iyy>
+          <iyz>0.0</iyz>
+          <izz>1.0e-5</izz>
+        </inertia>
+      </inertial>
+
+      <visual name="camera_housing_visual">
+        <geometry>
+          <box>
+            <size>0.025 0.090 0.028</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.08 0.08 0.10 1</ambient>
+          <diffuse>0.12 0.12 0.15 1</diffuse>
+          <specular>0.3 0.3 0.3 1</specular>
+        </material>
+      </visual>
+
+      <sensor name="rgbd_camera" type="rgbd_camera">
+        <always_on>true</always_on>
+        <update_rate>15</update_rate>
+        <visualize>false</visualize>
+        <topic>/purc/camera</topic>
+        <gz_frame_id>camera_optical_frame</gz_frame_id>
+        <camera name="oak_d_lite_proxy">
+          <optical_frame_id>camera_optical_frame</optical_frame_id>
+          <!-- 69 deg horizontal FOV matching OAK-D Lite RGB camera -->
+          <horizontal_fov>1.2042771838760873</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.2</near>
+            <far>50.0</far>
+          </clip>
+          <depth_camera>
+            <clip>
+              <near>0.2</near>
+              <far>10.0</far>
+            </clip>
+          </depth_camera>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.005</stddev>
+          </noise>
+        </camera>
+      </sensor>
+    </link>
+
+    <joint name="camera_joint" type="fixed">
+      <parent>X3/base_link</parent>
+      <child>camera_link</child>
+    </joint>
+
+    <!-- ====================================================================== -->
+    <!-- 4. Propulsion, Velocity Controller, and 50 Hz 3D Odometry              -->
+    <!-- ====================================================================== -->
+    <plugin
+      filename="gz-sim-multicopter-motor-model-system"
+      name="gz::sim::systems::MulticopterMotorModel">
+      <robotNamespace>X3</robotNamespace>
+      <jointName>X3/rotor_0_joint</jointName>
+      <linkName>X3/rotor_0</linkName>
+      <turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>800.0</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
+      <actuator_number>0</actuator_number>
+      <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <motorSpeedPubTopic>motor_speed/0</motorSpeedPubTopic>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <motorType>velocity</motorType>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-multicopter-motor-model-system"
+      name="gz::sim::systems::MulticopterMotorModel">
+      <robotNamespace>X3</robotNamespace>
+      <jointName>X3/rotor_1_joint</jointName>
+      <linkName>X3/rotor_1</linkName>
+      <turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>800.0</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
+      <actuator_number>1</actuator_number>
+      <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <motorSpeedPubTopic>motor_speed/1</motorSpeedPubTopic>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <motorType>velocity</motorType>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-multicopter-motor-model-system"
+      name="gz::sim::systems::MulticopterMotorModel">
+      <robotNamespace>X3</robotNamespace>
+      <jointName>X3/rotor_2_joint</jointName>
+      <linkName>X3/rotor_2</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>800.0</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
+      <actuator_number>2</actuator_number>
+      <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <motorSpeedPubTopic>motor_speed/2</motorSpeedPubTopic>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <motorType>velocity</motorType>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-multicopter-motor-model-system"
+      name="gz::sim::systems::MulticopterMotorModel">
+      <robotNamespace>X3</robotNamespace>
+      <jointName>X3/rotor_3_joint</jointName>
+      <linkName>X3/rotor_3</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>800.0</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>gazebo/command/motor_speed</commandSubTopic>
+      <actuator_number>3</actuator_number>
+      <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <motorSpeedPubTopic>motor_speed/3</motorSpeedPubTopic>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <motorType>velocity</motorType>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-multicopter-control-system"
+      name="gz::sim::systems::MulticopterVelocityControl">
+      <robotNamespace>X3</robotNamespace>
+      <commandSubTopic>gazebo/command/twist</commandSubTopic>
+      <enableSubTopic>enable</enableSubTopic>
+      <comLinkName>X3/base_link</comLinkName>
+      <velocityGain>2.7 2.7 2.7</velocityGain>
+      <attitudeGain>2 3 0.15</attitudeGain>
+      <angularRateGain>0.4 0.52 0.18</angularRateGain>
+      <maximumLinearAcceleration>2 2 2</maximumLinearAcceleration>
+      <rotorConfiguration>
+        <rotor>
+          <jointName>X3/rotor_0_joint</jointName>
+          <forceConstant>8.54858e-06</forceConstant>
+          <momentConstant>0.016</momentConstant>
+          <direction>1</direction>
+        </rotor>
+        <rotor>
+          <jointName>X3/rotor_1_joint</jointName>
+          <forceConstant>8.54858e-06</forceConstant>
+          <momentConstant>0.016</momentConstant>
+          <direction>1</direction>
+        </rotor>
+        <rotor>
+          <jointName>X3/rotor_2_joint</jointName>
+          <forceConstant>8.54858e-06</forceConstant>
+          <momentConstant>0.016</momentConstant>
+          <direction>-1</direction>
+        </rotor>
+        <rotor>
+          <jointName>X3/rotor_3_joint</jointName>
+          <forceConstant>8.54858e-06</forceConstant>
+          <momentConstant>0.016</momentConstant>
+          <direction>-1</direction>
+        </rotor>
+      </rotorConfiguration>
+    </plugin>
+
+    <plugin
+      filename="gz-sim-odometry-publisher-system"
+      name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <odom_topic>/purc/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <dimensions>3</dimensions>
+    </plugin>
+
+  </model>
+</sdf>
