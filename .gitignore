@@ -67,3 +67,10 @@ IDEs and Editors
 *.swp
 *.swo
 *~
+# Local datasets and cloned third-party workspaces
+bags/
+*.bag
+*.db3
+Livox-SDK2/
+fast_lio_ws/
+ws_livox/
