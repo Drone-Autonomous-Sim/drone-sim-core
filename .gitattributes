@@ -1,0 +1,68 @@
+# Enforce consistent Unix LF line endings across Windows, macOS, and Linux
+# Prevents CRLF (\r\n) breakage inside Docker containers and shell scripts.
+
+* text=auto
+
+# Docker & shell scripts (must always be LF)
+Dockerfile      text eol=lf
+Dockerfile.*    text eol=lf
+*.dockerfile    text eol=lf
+*.sh            text eol=lf
+
+# ROS 2, Gazebo, Python, C/C++, CUDA, and config files
+*.py            text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.xml           text eol=lf
+*.sdf           text eol=lf
+*.world         text eol=lf
+*.urdf          text eol=lf
+*.xacro         text eol=lf
+*.rviz          text eol=lf
+*.config        text eol=lf
+*.msg           text eol=lf
+*.srv           text eol=lf
+*.action        text eol=lf
+*.c             text eol=lf
+*.h             text eol=lf
+*.cpp           text eol=lf
+*.hpp           text eol=lf
+*.cu            text eol=lf
+*.cuh           text eol=lf
+CMakeLists.txt  text eol=lf
+*.cmake         text eol=lf
+*.dsv.in        text eol=lf
+
+# Documentation & repo metadata
+*.md            text eol=lf
+*.txt           text eol=lf
+*.json          text eol=lf
+*.toml          text eol=lf
+*.ini           text eol=lf
+*.cfg           text eol=lf
+.gitignore      text eol=lf
+.gitattributes  text eol=lf
+.env.example    text eol=lf
+
+# Windows-only scripts (if ever added)
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+*.ps1           text eol=crlf
+
+# Binary assets (never normalize line endings)
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.pdf           binary
+*.stl           binary
+*.mcap          binary
+*.db3           binary
+*.bag           binary
+*.pt            binary
+*.pth           binary
+*.onnx          binary
+*.whl           binary
+*.zip           binary
+*.tar           binary
+*.gz            binary
